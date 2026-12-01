@@ -1,5 +1,16 @@
 # @clowk/core
 
+## 1.3.0
+
+### Minor Changes
+
+- 5c99b51: `SessionTokenResource.exchangeCode` and `TokenManager.exchangeCode` trade the one-time code of a PKCE sign-in (`{ code, codeVerifier, redirectUri }`) for the access + refresh pair. Native apps use it through `@clowk/expo`. The `token` exchange of the web flow does not change.
+
+### Patch Changes
+
+- 7bc801c: `SessionStatus` now includes `'maintenance'`. Clowk reports it from `tokens/verify` while an instance is in maintenance mode, and the session is not active until the mode is turned off.
+- 5c99b51: `decodeClaims` now reads the JWT payload as UTF-8, so a claim such as `name: "João"` comes out right, and it puts back the base64 padding before `atob`, which Hermes (React Native) needs. It does not use `TextDecoder` or `Buffer`.
+
 ## 1.2.0
 
 ### Minor Changes

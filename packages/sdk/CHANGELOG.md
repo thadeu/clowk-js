@@ -1,5 +1,14 @@
 # @clowk/sdk
 
+## 1.0.6
+
+### Patch Changes
+
+- Updated dependencies [7bc801c]
+- Updated dependencies [5c99b51]
+- Updated dependencies [5c99b51]
+  - @clowk/core@1.3.0
+
 ## 1.0.5
 
 ### Patch Changes

@@ -1,6 +1,6 @@
 {
   "name": "@clowk/expo",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Clowk sign-in for Expo and React Native apps, with PKCE",
   "type": "module",
   "main": "./dist/index.cjs",

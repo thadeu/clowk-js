@@ -1,5 +1,15 @@
 # @clowk/react
 
+## 1.1.3
+
+### Patch Changes
+
+- 7bc801c: `SignInButton` and `SignUpButton` now log an error when the sign-in or sign-up URL cannot be resolved, instead of failing silently and leaving a disabled button with no explanation.
+- Updated dependencies [7bc801c]
+- Updated dependencies [5c99b51]
+- Updated dependencies [5c99b51]
+  - @clowk/core@1.3.0
+
 ## 1.1.2
 
 ### Patch Changes
