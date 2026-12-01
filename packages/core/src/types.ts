@@ -36,6 +36,17 @@ export interface TokenPair {
 }
 
 /**
+ * What a PKCE sign-in (native apps) trades for a token pair: the one-time code
+ * from the redirect, the verifier that never left the app, and the redirect URI
+ * the sign-in started with.
+ */
+export interface CodeExchange {
+  code: string
+  codeVerifier: string
+  redirectUri: string
+}
+
+/**
  * Where the refresh token lives between page loads. Synchronous and tiny on
  * purpose, so `localStorage` satisfies it directly and a native shell can back
  * it with the Keychain.

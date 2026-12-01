@@ -17,5 +17,39 @@
     "turbo": "^2.0.0",
     "typescript": "^5.7.0",
     "vitest": "^3.0.0"
+  },
+  "pnpm": {
+    "packageExtensions": {
+      "expo-crypto": {
+        "peerDependenciesMeta": {
+          "expo": {
+            "optional": true
+          },
+          "react-native": {
+            "optional": true
+          }
+        }
+      },
+      "expo-secure-store": {
+        "peerDependenciesMeta": {
+          "expo": {
+            "optional": true
+          },
+          "react-native": {
+            "optional": true
+          }
+        }
+      },
+      "expo-web-browser": {
+        "peerDependenciesMeta": {
+          "expo": {
+            "optional": true
+          },
+          "react-native": {
+            "optional": true
+          }
+        }
+      }
+    }
   }
 }

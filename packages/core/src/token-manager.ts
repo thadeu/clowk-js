@@ -1,4 +1,4 @@
-import type { JwtPayload, TokenPair, TokenStorage } from './types'
+import type { CodeExchange, JwtPayload, TokenPair, TokenStorage } from './types'
 import { ClowkClient } from './sdk/client'
 import { SessionTokenResource } from './sdk/session-token'
 import { InvalidTokenError } from './errors'
@@ -71,6 +71,11 @@ export class TokenManager {
   /** Exchanges the sign-in redirect token for a durable pair. */
   async exchange(signInToken: string): Promise<string | null> {
     return this.adopt(await this.resource().exchange(signInToken))
+  }
+
+  /** Exchanges the one-time code of a PKCE sign-in (native apps) for a durable pair. */
+  async exchangeCode(exchange: CodeExchange): Promise<string | null> {
+    return this.adopt(await this.resource().exchangeCode(exchange))
   }
 
   /**
@@ -200,10 +205,31 @@ export function decodeClaims(token: string): JwtPayload | null {
 
     if (!payload) return null
 
-    const json = atob(payload.replace(/-/g, '+').replace(/_/g, '/'))
-
-    return JSON.parse(json) as JwtPayload
+    return JSON.parse(decodeBase64Url(payload)) as JwtPayload
   } catch {
     return null
   }
+}
+
+/**
+ * Decodes base64url text that holds UTF-8.
+ *
+ * `atob` gives one character for each byte, so the bytes of "João" would come
+ * out as Latin-1. Each byte becomes a percent escape and `decodeURIComponent`
+ * reads them as UTF-8: `TextDecoder` and `Buffer` are not in every engine
+ * (Hermes in React Native). The padding that a JWT drops is put back, because
+ * some engines refuse base64 without it.
+ */
+function decodeBase64Url(value: string): string {
+  const base64 = value.replace(/-/g, '+').replace(/_/g, '/')
+  const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4)
+  const binary = atob(padded)
+
+  let escaped = ''
+
+  for (let index = 0; index < binary.length; index += 1) {
+    escaped += `%${binary.charCodeAt(index).toString(16).padStart(2, '0')}`
+  }
+
+  return decodeURIComponent(escaped)
 }

@@ -53,6 +53,21 @@ describe('TokenManager', () => {
       expect(storage.get(REFRESH_TOKEN_KEY)).toBe('clk_rt_1')
     })
 
+    it('trades a PKCE code for a pair and keeps the refresh token', async () => {
+      const token = accessToken()
+
+      nock(BASE_URL)
+        .post('/sessions/exchange', { code: 'clk_code_1', code_verifier: 'verifier_1', redirect_uri: 'myapp://auth' })
+        .reply(200, { access_token: token, refresh_token: 'clk_rt_1', expires_in: 900, session_id: 'clk_session_abc' })
+
+      const { manager, storage } = build()
+      const exchange = { code: 'clk_code_1', codeVerifier: 'verifier_1', redirectUri: 'myapp://auth' }
+
+      await expect(manager.exchangeCode(exchange)).resolves.toBe(token)
+      expect(manager.currentSessionId).toBe('clk_session_abc')
+      expect(storage.get(REFRESH_TOKEN_KEY)).toBe('clk_rt_1')
+    })
+
     it('decodes the claims into a user', async () => {
       nock(BASE_URL)
         .post('/sessions/exchange')

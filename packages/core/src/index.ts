@@ -46,6 +46,7 @@ export {
 export type {
   ClowkConfig,
   ClowkClientOptions,
+  CodeExchange,
   HttpEnv,
   HttpHandler,
   HttpMethod,

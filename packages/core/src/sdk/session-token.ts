@@ -1,5 +1,5 @@
 import type { ClowkResponse } from '../http/response'
-import type { TokenPair } from '../types'
+import type { CodeExchange, TokenPair } from '../types'
 import { InvalidTokenError } from '../errors'
 import { Resource } from './resource'
 
@@ -18,6 +18,17 @@ export class SessionTokenResource extends Resource {
    */
   async exchange(token: string): Promise<TokenPair> {
     return this.unwrap(await this.client.post(`${this.path()}/exchange`, { token }))
+  }
+
+  /**
+   * Trades the one-time code of a PKCE sign-in for the same pair. The code is
+   * worth nothing without the verifier, so a deep link that another app reads
+   * does not give it the session.
+   */
+  async exchangeCode({ code, codeVerifier, redirectUri }: CodeExchange): Promise<TokenPair> {
+    const body = { code, code_verifier: codeVerifier, redirect_uri: redirectUri }
+
+    return this.unwrap(await this.client.post(`${this.path()}/exchange`, body))
   }
 
   async refresh(refreshToken: string): Promise<TokenPair> {

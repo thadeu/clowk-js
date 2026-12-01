@@ -73,6 +73,15 @@ React components and hooks for the broker redirect flow.
 
 These components trigger redirects — they don't render auth UI. Your Clowk instance handles the sign-in page.
 
+### `@clowk/expo`
+
+Sign-in for Expo and React Native apps with PKCE. See [packages/expo](./packages/expo).
+
+- `signIn({ publishableKey, redirectUri })` — opens the Clowk sign-in page in the system auth session and trades the one-time `code` of the deep link for the tokens. The `code_verifier` never leaves the app.
+- `getToken()` — a valid access token, refreshed before it ends. The refresh token lives in `expo-secure-store`.
+- `signOut()` — revokes the session.
+- `<ClowkProvider>` and `useAuth()` — the same shape as `@clowk/react`.
+
 ### `@clowk/express`
 
 Express middleware that extracts and verifies the JWT from the request (query param, cookie, or `Authorization` header) and attaches the decoded user to `req.auth`.
@@ -94,6 +103,7 @@ Next.js integration:
 @clowk/core            ← JWT verification, HTTP client, SDK resources
    ├── @clowk/sdk       ← Re-export for direct consumption
    ├── @clowk/react     ← Redirect buttons, auth provider, hooks
+   ├── @clowk/expo      ← PKCE sign-in for Expo / React Native, auth provider, hooks
    ├── @clowk/express   ← Express middleware
    ├── @clowk/hono      ← Hono middleware
    └── @clowk/nextjs    ← Next.js middleware + auth() + React re-exports

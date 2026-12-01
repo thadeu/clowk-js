@@ -54,6 +54,29 @@ describe('SessionTokenResource', () => {
     })
   })
 
+  it('sends the code, the verifier and the redirect URI of a PKCE sign-in', async () => {
+    const scope = nock(BASE_URL)
+      .post('/sessions/exchange', { code: 'clk_code_1', code_verifier: 'verifier_1', redirect_uri: 'myapp://auth' })
+      .reply(200, { access_token: 'at', refresh_token: 'rt', expires_in: 900, session_id: 'clk_session_abc' })
+
+    const pair = await client().sessionTokens.exchangeCode({
+      code: 'clk_code_1',
+      codeVerifier: 'verifier_1',
+      redirectUri: 'myapp://auth',
+    })
+
+    expect(scope.isDone()).toBe(true)
+    expect(pair).toEqual({ accessToken: 'at', refreshToken: 'rt', expiresIn: 900, sessionId: 'clk_session_abc' })
+  })
+
+  it('throws when the server rejects the code', async () => {
+    nock(BASE_URL).post('/sessions/exchange').reply(401, { error: 'Invalid authorization code' })
+
+    const exchange = { code: 'clk_code_1', codeVerifier: 'wrong', redirectUri: 'myapp://auth' }
+
+    await expect(client().sessionTokens.exchangeCode(exchange)).rejects.toBeInstanceOf(InvalidTokenError)
+  })
+
   it('sends the refresh token under its wire name', async () => {
     const scope = nock(BASE_URL)
       .post('/sessions/refresh', { refresh_token: 'clk_rt_1' })
