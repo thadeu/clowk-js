@@ -2,7 +2,7 @@
 
 Foundation package for all Clowk JS SDKs. Runtime-agnostic — works in Node.js, Bun, Deno, Cloudflare Workers, and browsers.
 
-This package provides configuration, HTTP client, SDK resources, JWT verification, subdomain resolution, and token extraction. All other `@clowk/*` packages depend on this.
+This package provides configuration, HTTP client, SDK resources, JWT verification, sign-in with a session, subdomain resolution, and token extraction. All other `@clowk/*` packages depend on this.
 
 ## Install
 
@@ -18,7 +18,8 @@ npm install @clowk/core
 ├── Errors              ← ClowkError hierarchy
 ├── HTTP Client         ← Native fetch + middleware stack (timeout, retry, logger)
 ├── SDK Client          ← Resource-oriented API (users, sessions, subdomains, tokens)
-├── JWT Verifier        ← HS256 verification via jose
+├── JWT Verifier        ← RS256 verification with the public keys of the instance, via jose
+├── Sign-in             ← authenticateClowk, currentClowk and the routes, as the Ruby gem
 ├── Subdomain Resolver  ← Instance URL resolution + 60s cache
 └── Token Extractor     ← Extract JWT from params, bearer header, or cookie
 ```
@@ -28,10 +29,7 @@ npm install @clowk/core
 ```typescript
 import { configure, getConfig, resetConfig } from '@clowk/core'
 
-configure({
-  secretKey: process.env.CLOWK_SECRET_KEY,
-  publishableKey: process.env.CLOWK_PUBLISHABLE_KEY,
-})
+configure({ publishableKey: process.env.CLOWK_PUBLISHABLE_KEY })
 
 const config = getConfig()
 console.log(config.apiBaseUrl) // https://api.clowk.dev/client/v1
@@ -43,8 +41,8 @@ console.log(config.apiBaseUrl) // https://api.clowk.dev/client/v1
 |---|---|---|
 | `apiBaseUrl` | `https://api.clowk.dev/client/v1` | API endpoint |
 | `appBaseUrl` | `https://app.clowk.in` | Dashboard URL |
-| `secretKey` | `null` | Instance secret key (JWT verification) |
-| `publishableKey` | `null` | Instance publishable key (subdomain resolution) |
+| `publishableKey` | `null` | Instance publishable key. It is enough to sign in and to check a token |
+| `secretKey` | `null` | Instance secret key. Only for the resources of the API, and for old HS256 tokens |
 | `subdomainUrl` | `null` | Fallback auth domain URL |
 | `afterSignInPath` | `/` | Redirect after sign in |
 | `afterSignOutPath` | `/` | Redirect after sign out |
@@ -54,6 +52,11 @@ console.log(config.apiBaseUrl) // https://api.clowk.dev/client/v1
 | `sessionKey` | `clowk` | Session key |
 | `tokenParam` | `token` | Query param name for token |
 | `issuer` | `clowk` | Expected JWT issuer |
+| `audience` | the publishable key | Expected `aud`. `false` accepts the tokens of every app |
+| `jwksUrl` | `null` | Address of the public keys, only when it is not the one of the instance |
+| `refreshCookieKey` | `clowk_refresh_token` | Cookie name for the refresh token |
+| `refreshSkew` | `60` (seconds) | Time before the end of the token when a new one is asked for |
+| `signInFailedMessage` | `Authentication failed. Please try again.` | Message for `flash.error` |
 | `httpOpenTimeout` | `5` (seconds) | Connection timeout |
 | `httpReadTimeout` | `10` (seconds) | Read timeout |
 | `httpWriteTimeout` | `10` (seconds) | Write timeout |
@@ -126,14 +129,14 @@ await client.delete('custom/endpoint/1')
 
 ## JWT Verifier
 
-Verifies HS256 JWTs using [jose](https://github.com/panva/jose). Works in all runtimes.
+Verifies a token with [jose](https://github.com/panva/jose). Works in all runtimes. Tokens are signed with RS256: the publishable key finds the instance and its public keys, which stay in memory. A secret key is only for old HS256 tokens.
 
 ```typescript
 import { JwtVerifier } from '@clowk/core'
 
 const verifier = new JwtVerifier({
-  secretKey: 'sk_live_...',  // defaults to config.secretKey
-  issuer: 'clowk',           // defaults to config.issuer, null to skip
+  publishableKey: 'pk_live_...',  // defaults to config.publishableKey
+  issuer: 'clowk',                // defaults to config.issuer, null to skip
 })
 
 try {
@@ -141,10 +144,56 @@ try {
   console.log(payload.sub)   // "user_123"
   console.log(payload.email) // "john@example.com"
 } catch (error) {
-  // ConfigurationError — missing secretKey
-  // InvalidTokenError — expired, wrong signature, bad issuer, malformed
+  // ConfigurationError — missing publishableKey
+  // InvalidTokenError — expired, wrong signature, another app, bad issuer, malformed
+  // UnavailableError — the public keys did not arrive: the token can be good
 }
 ```
+
+## Sign-in with a session
+
+The same behavior as the Ruby gem, for a server that uses `Request` and `Response`. It needs only the publishable key.
+
+```typescript
+import { authenticateClowk, clowkCookies, clowkRoutes, configure, currentClowk } from '@clowk/core'
+
+configure({ publishableKey: process.env.CLOWK_PUBLISHABLE_KEY })
+
+async function handle(request: Request): Promise<Response> {
+  const cookies = clowkCookies(request)
+  const ctx = { request, cookies }
+
+  // /clowk/sign_in, /clowk/sign_up, /clowk/sign_out and /clowk/oauth/callback
+  const answer = (await clowkRoutes(ctx)) ?? (await authenticateClowk(ctx))
+
+  if (answer) return cookies.save(answer)
+
+  const user = await currentClowk(ctx)
+
+  return cookies.save(Response.json({ email: user?.email, avatar_url: user?.avatar_url }))
+}
+```
+
+Allow `<your app>/clowk/oauth/callback` as a redirect URI in the Clowk instance.
+
+| Function | Ruby gem | Result |
+|---|---|---|
+| `authenticateClowk(ctx)` | `authenticate_clowk!` | Nothing for a person who signed in. For the others, the answer to send: the sign-in for a page, a 401 for a program, and a 503 when Clowk does not answer |
+| `currentClowk(ctx)` | `current_clowk` | `{ id, email, email_verified, name, avatar_url, provider }` with the other claims, or `null` |
+| `clowkSignedIn(ctx)` | `clowk_signed_in?` | `true` or `false` |
+| `currentToken(ctx)` | `current_token` | An access token that is good now, to call another API |
+| `clowkSignIn`, `clowkSignUp`, `clowkCallback`, `clowkSignOut` | The routes of the engine | A `Response`. `clowkRoutes` calls the correct one |
+
+`ctx` has `request` and, if the server has them, `cookies`, `session`, `flash` and `url`:
+
+- `cookies` keeps the access token and the refresh token. Without it, only an `Authorization: Bearer` header signs somebody in.
+- `session` has `get`, `set` and `delete`, and it can have `clear`. The claims stay there under `clowk`, without the token. The browser must not be able to change it. Without a session, the claims come from the token on each request.
+- `flash.error` gets a message when the sign-in does not work.
+- `url` is the public address of the app, when a proxy changes the one of the request.
+
+The access token is renewed one minute before its end. When Clowk refuses, the session ends. When Clowk does not answer, the person stays. The sharing of a refresh between requests works inside one process.
+
+The parts of the gem that need the secret key are not here: `enforce_active_session` and the check of a session on each request.
 
 ## Subdomain Resolver
 
@@ -224,6 +273,7 @@ import {
   ConfigurationError,  // missing keys, invalid config
   InvalidStateError,   // CSRF state mismatch
   InvalidTokenError,   // JWT decode/verify/expired/issuer errors
+  UnavailableError,    // Clowk did not answer
 } from '@clowk/core'
 
 try {
@@ -243,7 +293,7 @@ try {
 ```typescript
 import Clowk from '@clowk/core'
 
-Clowk.configure({ secretKey: '...' })
+Clowk.configure({ publishableKey: '...' })
 const client = new Clowk.Client()
 const config = Clowk.config
 Clowk.reset()

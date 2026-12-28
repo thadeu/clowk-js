@@ -1,6 +1,6 @@
 import type { ClowkResponse } from '../http/response'
 import type { CodeExchange, TokenPair } from '../types'
-import { InvalidTokenError } from '../errors'
+import { ConfigurationError, InvalidTokenError, UnavailableError } from '../errors'
 import { Resource } from './resource'
 
 /**
@@ -17,7 +17,7 @@ export class SessionTokenResource extends Resource {
    * must not be held onto: this is where it becomes something durable.
    */
   async exchange(token: string): Promise<TokenPair> {
-    return this.unwrap(await this.client.post(`${this.path()}/exchange`, { token }))
+    return this.send('exchange', { token })
   }
 
   /**
@@ -28,18 +28,33 @@ export class SessionTokenResource extends Resource {
   async exchangeCode({ code, codeVerifier, redirectUri }: CodeExchange): Promise<TokenPair> {
     const body = { code, code_verifier: codeVerifier, redirect_uri: redirectUri }
 
-    return this.unwrap(await this.client.post(`${this.path()}/exchange`, body))
+    return this.send('exchange', body)
   }
 
   async refresh(refreshToken: string): Promise<TokenPair> {
-    return this.unwrap(await this.client.post(`${this.path()}/refresh`, { refresh_token: refreshToken }))
+    return this.send('refresh', { refresh_token: refreshToken })
   }
 
   async revoke(refreshToken: string): Promise<void> {
     await this.client.post(`${this.path()}/revoke`, { refresh_token: refreshToken })
   }
 
+  /** A network that fails and a refused token are not the same: only the second one ends a session. */
+  private async send(path: string, body: object): Promise<TokenPair> {
+    const response = await this.client.post(`${this.path()}/${path}`, body).catch((error) => {
+      if (error instanceof ConfigurationError) throw error
+
+      throw new UnavailableError(`Clowk does not answer: ${error instanceof Error ? error.message : error}`)
+    })
+
+    return this.unwrap(response)
+  }
+
   private unwrap(response: ClowkResponse): TokenPair {
+    if (response.status >= 500 || response.status === 429) {
+      throw new UnavailableError(`Clowk answered ${response.status}`)
+    }
+
     if (!response.success) {
       throw new InvalidTokenError('Clowk rejected the token')
     }
@@ -55,6 +70,7 @@ export class SessionTokenResource extends Resource {
       accessToken: data.access_token,
       refreshToken: typeof data.refresh_token === 'string' ? data.refresh_token : null,
       expiresIn: typeof data.expires_in === 'number' ? data.expires_in : null,
+      ...(typeof data.refresh_expires_in === 'number' ? { refreshExpiresIn: data.refresh_expires_in } : {}),
       sessionId: typeof data.session_id === 'string' ? data.session_id : null,
     }
   }

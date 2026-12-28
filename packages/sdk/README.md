@@ -51,7 +51,7 @@ const instance = await client.subdomains.findByPk('pk_live_xxx')
 ```typescript
 import { JwtVerifier } from '@clowk/sdk'
 
-const verifier = new JwtVerifier({ secretKey: 'sk_live_...' })
+const verifier = new JwtVerifier({ publishableKey: 'pk_live_...' })
 
 const payload = await verifier.verify('eyJhbGci...')
 console.log(payload.sub)   // "user_123"

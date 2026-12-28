@@ -1,5 +1,5 @@
 import { getConfig } from './config';
-import { ConfigurationError } from './errors';
+import { ConfigurationError, UnavailableError } from './errors';
 import { ClowkClient } from './sdk/client';
 
 interface CacheEntry {
@@ -106,7 +106,13 @@ export class SubdomainResolver {
     if (cached) return cached;
 
     const client = new ClowkClient({ apiBaseUrl: API_BASE_URL, publishableKey: key });
-    const response = await client.subdomains.findByPk(key);
+    const response = await client.subdomains.findByPk(key).catch((error) => {
+      throw new UnavailableError(`Clowk does not answer: ${error instanceof Error ? error.message : error}`);
+    });
+
+    if (response.status >= 500 || response.status === 429) {
+      throw new UnavailableError(`Clowk answered ${response.status}`);
+    }
 
     const url = extractUrlFromPayload(response.bodyParsed);
     if (!url) {

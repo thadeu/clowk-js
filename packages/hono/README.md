@@ -17,9 +17,7 @@ import { Hono } from 'hono'
 import { configure } from '@clowk/core'
 import { clowkMiddleware, requireAuth } from '@clowk/hono'
 
-configure({
-  secretKey: process.env.CLOWK_SECRET_KEY,
-})
+configure({ publishableKey: process.env.CLOWK_PUBLISHABLE_KEY })
 
 const app = new Hono()
 
@@ -54,7 +52,7 @@ Creates middleware that extracts the JWT, verifies it, and sets the context vari
 
 ```typescript
 app.use('*', clowkMiddleware({
-  secretKey: 'sk_live_...',   // optional, defaults to config.secretKey
+  publishableKey: 'pk_live_...', // optional, defaults to config.publishableKey
   tokenParam: 'token',        // query param name (default: "token")
   cookieKey: 'clowk_token',   // cookie name (default: "clowk_token")
 }))
@@ -78,6 +76,8 @@ Same as `clowkMiddleware`, but returns `401 Unauthorized` if no valid token is p
 app.use('/api/*', requireAuth())
 ```
 
+When Clowk does not answer and its public keys are not in memory, the answer is a 503, and not a 401.
+
 Response when unauthorized:
 ```json
 { "error": "Unauthorized" }
@@ -93,14 +93,14 @@ import { configure } from '@clowk/core'
 import { clowkMiddleware, requireAuth } from '@clowk/hono'
 
 type Bindings = {
-  CLOWK_SECRET_KEY: string
+  CLOWK_PUBLISHABLE_KEY: string
 }
 
 const app = new Hono<{ Bindings: Bindings }>()
 
 // Configure per-request (Workers have no global state)
 app.use('*', async (c, next) => {
-  configure({ secretKey: c.env.CLOWK_SECRET_KEY })
+  configure({ publishableKey: c.env.CLOWK_PUBLISHABLE_KEY })
   await next()
 })
 
@@ -122,7 +122,7 @@ import { Hono } from 'hono'
 import { configure } from '@clowk/core'
 import { clowkMiddleware, requireAuth } from '@clowk/hono'
 
-configure({ secretKey: process.env.CLOWK_SECRET_KEY })
+configure({ publishableKey: process.env.CLOWK_PUBLISHABLE_KEY })
 
 const app = new Hono()
 
@@ -155,26 +155,27 @@ app.route('/api', protectedApi)
 export default app
 ```
 
-### OAuth callback handler
+### Sign-in, sign-up and sign-out
 
 ```typescript
-import { setCookie } from 'hono/cookie'
+import { clowkMiddleware, clowkRoutes, requireAuth } from '@clowk/hono'
 
-app.get('/clowk/oauth/callback', (c) => {
-  const token = c.req.query('token')
-  if (!token) return c.redirect('/sign-in?error=no_token')
-
-  setCookie(c, 'clowk_token', token, {
-    httpOnly: true,
-    sameSite: 'Lax',
-    secure: true,
-    maxAge: 7 * 24 * 60 * 60, // 7 days
-  })
-
-  const returnTo = c.req.query('return_to') ?? '/'
-  return c.redirect(returnTo)
-})
+app.use('*', clowkMiddleware())
+app.use(clowkRoutes())
 ```
+
+`clowkRoutes` answers these addresses, with only the publishable key:
+
+| Address | Result |
+|---|---|
+| `/clowk/sign_in?return_to=/orders` | Goes to the sign-in of the instance, and comes back to `/orders` |
+| `/clowk/sign_up` | The same, for the sign-up |
+| `/clowk/oauth/callback` | Checks `state` and the token, and writes the cookies |
+| `/clowk/sign_out` | Ends the session here and on Clowk |
+
+Allow `<your app>/clowk/oauth/callback` as a redirect URI in the Clowk instance. Behind a proxy, use `clowkRoutes({ url: 'https://app.example.com' })`.
+
+The access token is renewed before its end, and `clowkMiddleware` writes the new cookies.
 
 ## TypeScript
 

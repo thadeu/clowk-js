@@ -19,6 +19,14 @@ export class InvalidStateError extends ClowkError {
   }
 }
 
+/** Clowk did not answer, or answered with an error of its own. It says nothing about the token or the person. */
+export class UnavailableError extends ClowkError {
+  constructor(message: string) {
+    super(message)
+    this.name = 'UnavailableError'
+  }
+}
+
 export class InvalidTokenError extends ClowkError {
   constructor(message: string) {
     super(message)

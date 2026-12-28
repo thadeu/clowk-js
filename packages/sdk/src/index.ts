@@ -14,6 +14,7 @@ export {
   ConfigurationError,
   InvalidStateError,
   InvalidTokenError,
+  UnavailableError,
 } from '@clowk/core'
 
 // HTTP
@@ -25,6 +26,21 @@ export { ClowkClient, Resource, UserResource, SessionResource, SubdomainResource
 
 // JWT & Auth utilities
 export { JwtVerifier, SubdomainResolver, TokenExtractor } from '@clowk/core'
+
+// Sign-in with a session
+export {
+  authenticateClowk,
+  clowkCallback,
+  clowkCookies,
+  clowkRoutes,
+  clowkSignIn,
+  clowkSignOut,
+  clowkSignUp,
+  clowkSignedIn,
+  currentClowk,
+  currentToken,
+} from '@clowk/core'
+export type { ClowkContext, ClowkCookies, ClowkOptions, ClowkSession, ClowkSessionStore, CurrentUser } from '@clowk/core'
 
 // Types
 export type {

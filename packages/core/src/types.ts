@@ -32,6 +32,9 @@ export interface TokenPair {
   accessToken: string
   refreshToken: string | null
   expiresIn: number | null
+
+  /** Seconds until the session ends on Clowk. An older server does not say it. */
+  refreshExpiresIn?: number | null
   sessionId: string | null
 }
 
@@ -78,6 +81,19 @@ export interface ClowkConfig {
   sessionKey: string
   tokenParam: string
   issuer: string | null
+
+  /** The default is the publishable key, which is what Clowk writes in `aud`. */
+  audience: string | false | null
+
+  /** Only for an instance with its keys in another place. */
+  jwksUrl: string | null
+  refreshCookieKey: string
+
+  /** Seconds before the end of the access token when a new one is asked for. */
+  refreshSkew: number
+
+  /** For the next page, when the sign-in does not work. */
+  signInFailedMessage: string
   httpOpenTimeout: number
   httpReadTimeout: number
   httpWriteTimeout: number

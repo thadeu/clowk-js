@@ -15,9 +15,7 @@ import express from 'express'
 import { configure } from '@clowk/core'
 import { clowkMiddleware, requireAuth } from '@clowk/express'
 
-configure({
-  secretKey: process.env.CLOWK_SECRET_KEY,
-})
+configure({ publishableKey: process.env.CLOWK_PUBLISHABLE_KEY })
 
 const app = express()
 
@@ -49,7 +47,7 @@ Creates middleware that extracts the JWT, verifies it, and sets `req.auth`.
 
 ```typescript
 app.use(clowkMiddleware({
-  secretKey: 'sk_live_...',   // optional, defaults to config.secretKey
+  publishableKey: 'pk_live_...', // optional, defaults to config.publishableKey
   tokenParam: 'token',        // query param name (default: "token")
   cookieKey: 'clowk_token',   // cookie name (default: "clowk_token")
 }))
@@ -76,6 +74,8 @@ app.get('/api/me', requireAuth(), (req, res) => {
 })
 ```
 
+When Clowk does not answer and its public keys are not in memory, the answer is a 503, and not a 401.
+
 Response when unauthorized:
 ```json
 { "error": "Unauthorized" }
@@ -90,7 +90,7 @@ import express from 'express'
 import { configure } from '@clowk/core'
 import { clowkMiddleware, requireAuth } from '@clowk/express'
 
-configure({ secretKey: process.env.CLOWK_SECRET_KEY })
+configure({ publishableKey: process.env.CLOWK_PUBLISHABLE_KEY })
 
 const app = express()
 app.use(express.json())
@@ -141,25 +141,27 @@ app.use(cookieParser())          // parses cookies into req.cookies
 app.use(clowkMiddleware())       // reads from req.cookies.clowk_token
 ```
 
-### OAuth callback handler
+### Sign-in, sign-up and sign-out
 
 ```typescript
-app.get('/clowk/oauth/callback', (req, res) => {
-  const token = req.query.token as string
-  if (token) {
-    // Set httpOnly cookie
-    res.cookie('clowk_token', token, {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: req.secure,
-      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-    })
-    res.redirect(req.query.return_to as string || '/')
-  } else {
-    res.redirect('/sign-in?error=no_token')
-  }
-})
+import { clowkMiddleware, clowkRoutes, requireAuth } from '@clowk/express'
+
+app.use(clowkMiddleware())
+app.use(clowkRoutes())
 ```
+
+`clowkRoutes` answers these addresses, with only the publishable key:
+
+| Address | Result |
+|---|---|
+| `/clowk/sign_in?return_to=/orders` | Goes to the sign-in of the instance, and comes back to `/orders` |
+| `/clowk/sign_up` | The same, for the sign-up |
+| `/clowk/oauth/callback` | Checks `state` and the token, and writes the cookies |
+| `/clowk/sign_out` | Ends the session here and on Clowk |
+
+Allow `<your app>/clowk/oauth/callback` as a redirect URI in the Clowk instance. Behind a proxy, use `clowkRoutes({ url: 'https://app.example.com' })`.
+
+The access token is renewed before its end, and `clowkMiddleware` writes the new cookies.
 
 ## TypeScript
 

@@ -11,7 +11,7 @@ export interface AuthResult {
 
 export async function auth(options?: { secretKey?: string; publishableKey?: string }): Promise<AuthResult> {
   const config = getConfig()
-  const verifier = new JwtVerifier({ secretKey: options?.secretKey })
+  const verifier = new JwtVerifier({ publishableKey: options?.publishableKey, secretKey: options?.secretKey })
 
   const cookieStore = await cookies()
   let token = cookieStore.get(config.cookieKey)?.value ?? null

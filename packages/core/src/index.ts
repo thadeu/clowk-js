@@ -7,6 +7,7 @@ export {
   ConfigurationError,
   InvalidStateError,
   InvalidTokenError,
+  UnavailableError,
 } from './errors'
 
 // HTTP
@@ -31,7 +32,10 @@ export { SessionTokenResource } from './sdk/session-token'
 
 // JWT & Auth utilities
 export { JwtVerifier } from './jwt-verifier'
+export type { JwtVerifierOptions } from './jwt-verifier'
+export { clearJwksCache } from './jwks'
 export { SubdomainResolver } from './subdomain-resolver'
+export { TokenRefresher, clearSharedTokens } from './token-refresher'
 export { TokenExtractor } from './token-extractor'
 export { TokenManager, decodeClaims } from './token-manager'
 export type { TokenManagerOptions, TokenManagerState } from './token-manager'
@@ -41,6 +45,23 @@ export {
   createMemoryStorage,
   defaultStorage,
 } from './token-storage'
+
+// Sign-in with a session, as the Ruby gem
+export {
+  authenticateClowk,
+  clowkCallback,
+  clowkRoutes,
+  clowkSignIn,
+  clowkSignOut,
+  clowkSignUp,
+  clowkSignedIn,
+  currentClowk,
+  currentToken,
+} from './authenticable'
+export type { ClowkContext, ClowkCookieOptions, ClowkCookies, ClowkOptions, ClowkSession, ClowkSessionStore } from './authenticable'
+export { clowkCookies } from './cookies'
+export type { CookieJar } from './cookies'
+export type { CurrentUser } from './current'
 
 // Types
 export type {

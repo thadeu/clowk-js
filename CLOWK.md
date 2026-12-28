@@ -26,7 +26,7 @@ Every Clowk SDK must implement these layers:
 │  - Token extraction (params, cookie, header)│
 ├─────────────────────────────────────────────┤
 │  JWT Verifier                               │
-│  - HS256 verification                       │
+│  - RS256 verification (JWKS), HS256 legacy  │
 │  - Issuer validation                        │
 │  - Expiration check                         │
 ├─────────────────────────────────────────────┤
@@ -69,8 +69,8 @@ Singleton configuration with sensible defaults. Must support a builder/callback 
 |---|---|---|
 | `apiBaseUrl` | `https://api.clowk.dev/client/v1` | API endpoint |
 | `appBaseUrl` | `https://app.clowk.in` | Dashboard URL |
-| `secretKey` | `null` | Instance secret key (for JWT verification) |
-| `publishableKey` | `null` | Instance publishable key (for subdomain resolution) |
+| `publishableKey` | `null` | Instance publishable key: the instance, its public keys and the audience of a token |
+| `secretKey` | `null` | Instance secret key: the resources of the API, and old HS256 tokens |
 | `subdomainUrl` | `null` | Fallback auth domain URL |
 | `afterSignInPath` | `/` | Redirect after sign in |
 | `afterSignOutPath` | `/` | Redirect after sign out |
@@ -97,13 +97,11 @@ Singleton configuration with sensible defaults. Must support a builder/callback 
 ```javascript
 // JavaScript
 Clowk.configure({
-  secretKey: process.env.CLOWK_SECRET_KEY,
   publishableKey: process.env.CLOWK_PUBLISHABLE_KEY,
 })
 
 // or builder
 const clowk = new Clowk({
-  secretKey: '...',
   publishableKey: '...',
 })
 ```
@@ -111,7 +109,6 @@ const clowk = new Clowk({
 ```ruby
 # Ruby (reference)
 Clowk.configure do |config|
-  config.secret_key = ENV['CLOWK_SECRET_KEY']
   config.publishable_key = ENV['CLOWK_PUBLISHABLE_KEY']
 end
 ```
@@ -126,7 +123,8 @@ Every SDK must define typed errors for precise error handling.
 ClowkError (base)
 ├── ConfigurationError  — missing keys, invalid config
 ├── InvalidStateError   — CSRF state mismatch
-└── InvalidTokenError   — JWT decode/verify/expired/issuer errors
+├── InvalidTokenError   — JWT decode/verify/expired/issuer errors
+└── UnavailableError    — Clowk did not answer
 ```
 
 ---
@@ -309,10 +307,12 @@ client.tokens.verify({ token: 'jwt_token' })
 
 ### Spec
 
-- Algorithm: **HS256**
-- Key: instance `secretKey`
+- Algorithm: **RS256**. The key is the one with the `kid` of the token, from `<instance>/.well-known/jwks.json`. The publishable key finds the instance
+- Audience: the publishable key. Every app trusts the same public keys, so without this check a token of another app is good here
+- Algorithm of old tokens: **HS256** with the instance `secretKey`, only when one is set
 - Issuer: `clowk` (configurable, optional)
-- Raises `ConfigurationError` if `secretKey` is missing/empty
+- Raises `ConfigurationError` if there is no key
+- Raises a different error when the public keys do not arrive, because that says nothing about the token
 - Raises `InvalidTokenError` for: decode errors, verification errors, expired tokens, invalid issuer
 - Returns decoded payload as object with symbolized/camelCase keys
 
@@ -320,7 +320,8 @@ client.tokens.verify({ token: 'jwt_token' })
 
 | JWT error | Clowk error |
 |---|---|
-| Missing secret key | `ConfigurationError` |
+| No key | `ConfigurationError` |
+| The public keys do not arrive | `UnavailableError` |
 | Decode failure | `InvalidTokenError` |
 | Signature mismatch | `InvalidTokenError` |
 | Token expired | `InvalidTokenError` |

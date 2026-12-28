@@ -149,12 +149,12 @@ function AuthContent() {
 
 ## Configuration
 
-Every package needs at minimum:
+Every package needs only the publishable key:
 
 | Key | Where | Description |
 |-----|-------|-------------|
-| `publishableKey` | Frontend (`pk_...`) | Identifies the Clowk instance, safe to expose |
-| `secretKey` | Backend only (`sk_...`) | Used to verify JWT signatures, never expose to the client |
+| `publishableKey` | Frontend and backend (`pk_...`) | Identifies the Clowk instance and its public keys. It is enough to sign in and to check a token |
+| `secretKey` | Backend only (`sk_...`), optional | For the resources of the API, such as `client.users`. Never expose it to the client |
 
 ## Monorepo Structure
 

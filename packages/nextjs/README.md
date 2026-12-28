@@ -24,7 +24,6 @@ npm install @clowk/nextjs
 ```env
 # .env.local
 NEXT_PUBLIC_CLOWK_PUBLISHABLE_KEY=pk_live_...
-CLOWK_SECRET_KEY=sk_live_...
 ```
 
 ### 2. Configure (once)
@@ -34,7 +33,6 @@ CLOWK_SECRET_KEY=sk_live_...
 import { configure } from '@clowk/nextjs'
 
 configure({
-  secretKey: process.env.CLOWK_SECRET_KEY,
   publishableKey: process.env.NEXT_PUBLIC_CLOWK_PUBLISHABLE_KEY,
 })
 ```
@@ -46,7 +44,7 @@ configure({
 import { clowkMiddleware } from '@clowk/nextjs/middleware'
 import { configure } from '@clowk/nextjs'
 
-configure({ secretKey: process.env.CLOWK_SECRET_KEY })
+configure({ publishableKey: process.env.NEXT_PUBLIC_CLOWK_PUBLISHABLE_KEY })
 
 export default clowkMiddleware({
   publicRoutes: ['/', '/sign-in', '/sign-up', '/api/health'],

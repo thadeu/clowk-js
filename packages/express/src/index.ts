@@ -1,2 +1,2 @@
-export { clowkMiddleware, requireAuth } from './middleware'
-export type { ClowkMiddlewareOptions } from './middleware'
+export { clowkMiddleware, clowkRoutes, requireAuth } from './middleware'
+export type { ClowkMiddlewareOptions, ClowkRoutesOptions } from './middleware'

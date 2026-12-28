@@ -4,6 +4,9 @@ import { JwtVerifier, TokenExtractor, getConfig } from '@clowk/core'
 import type { JwtPayload } from '@clowk/core'
 
 export interface ClowkMiddlewareOptions {
+  publishableKey?: string
+
+  /** Only for the old tokens, signed with HS256. */
   secretKey?: string
   publicRoutes?: string[]
   signInUrl?: string
@@ -38,7 +41,6 @@ export function clowkMiddleware(options?: ClowkMiddlewareOptions) {
   ]
 
   const extractor = new TokenExtractor()
-  const verifier = new JwtVerifier({ secretKey: options?.secretKey })
 
   return async (request: NextRequest): Promise<NextResponse> => {
     const { pathname } = request.nextUrl
@@ -76,7 +78,9 @@ export function clowkMiddleware(options?: ClowkMiddlewareOptions) {
     }
 
     try {
-      await verifier.verify(token)
+      const { publishableKey, secretKey } = options ?? {}
+
+      await new JwtVerifier({ publishableKey, secretKey }).verify(token)
       return NextResponse.next()
     } catch {
       const signInUrl = options?.signInUrl ?? '/sign-in'
