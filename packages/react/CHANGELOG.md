@@ -1,5 +1,12 @@
 # @clowk/react
 
+## 1.1.4
+
+### Patch Changes
+
+- Updated dependencies [5240a95]
+  - @clowk/core@1.4.0
+
 ## 1.1.3
 
 ### Patch Changes

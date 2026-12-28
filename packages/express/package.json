@@ -1,6 +1,6 @@
 {
   "name": "@clowk/express",
-  "version": "1.0.6",
+  "version": "1.1.0",
   "description": "Express middleware for Clowk authentication",
   "type": "module",
   "main": "./dist/index.cjs",

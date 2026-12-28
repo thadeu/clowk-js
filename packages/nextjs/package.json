@@ -1,6 +1,6 @@
 {
   "name": "@clowk/nextjs",
-  "version": "1.0.6",
+  "version": "1.1.0",
   "description": "Next.js integration for Clowk authentication",
   "type": "module",
   "main": "./dist/index.cjs",

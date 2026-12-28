@@ -1,5 +1,12 @@
 # @clowk/expo
 
+## 0.1.1
+
+### Patch Changes
+
+- Updated dependencies [5240a95]
+  - @clowk/core@1.4.0
+
 ## 0.1.0
 
 ### Minor Changes
